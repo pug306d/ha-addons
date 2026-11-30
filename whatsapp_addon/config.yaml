@@ -1,15 +1,12 @@
 name: Whatsapp (Lodge)
-version: "2.0.0"
+version: "2.1.0"
 slug: whatsapp_addon
 description: Send and receive WhatsApp messages from Home Assistant (self-healing fork)
 url: "https://github.com/pug306d/ha-addons/tree/main/whatsapp_addon"
 homeassistant_api: true
 arch:
-  - armhf
-  - armv7
   - aarch64
   - amd64
-  - i386
 init: false
 map:
   - config:rw
@@ -17,7 +14,9 @@ options:
   clients:
     - default
   baileys_log_level: error
+  reconnect_every_hours: 0
 schema:
   clients:
     - str
   baileys_log_level: list(silent|fatal|error|warn|info|debug)?
+  reconnect_every_hours: int(0,24)?

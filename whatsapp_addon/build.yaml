@@ -1,7 +1,6 @@
 ---
+# hassio-addons base 21.x is Alpine 3.24 and ships 64-bit images only
+# (Home Assistant OS 17 dropped 32-bit armv7).
 build_from:
-  aarch64: ghcr.io/hassio-addons/base/aarch64:17.1.0
-  amd64: ghcr.io/hassio-addons/base/amd64:17.1.0
-  armhf: ghcr.io/hassio-addons/base/armhf:17.1.0
-  armv7: ghcr.io/hassio-addons/base/armv7:17.1.0
-  i386: ghcr.io/hassio-addons/base/i386:17.1.0
+  aarch64: ghcr.io/hassio-addons/base:21.1.0
+  amd64: ghcr.io/hassio-addons/base:21.1.0

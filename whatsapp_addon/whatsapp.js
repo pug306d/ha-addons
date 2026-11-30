@@ -71,7 +71,9 @@ class WhatsappClient extends EventEmitter {
     this.#timeout = timeout;
     this.#attempts = attempts;
     this.#offline = offline;
-    this.#refreshMs = refreshMs || this.#toMilliseconds(6, 0, 0);
+    // Upstream forced a reconnect every 6 hours. With self-heal that only
+    // adds gaps, so it is now off unless reconnect_every_hours is set.
+    this.#refreshMs = refreshMs || 0;
     this.#logLevel = logLevel;
     this.connect();
   }
@@ -185,7 +187,8 @@ class WhatsappClient extends EventEmitter {
     this.#status.disconnected = false;
     this.#status.reconnecting = false;
 
-    this.#refreshInterval = setInterval(() => this.restart(), this.#refreshMs);
+    if (this.#refreshMs > 0)
+      this.#refreshInterval = setInterval(() => this.restart(), this.#refreshMs);
     if (this.#offline) this.setSendPresenceUpdateInterval("unavailable");
 
     this.#conn.ev.on("messages.upsert", async ({ messages }) => {

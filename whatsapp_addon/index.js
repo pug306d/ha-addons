@@ -1,3 +1,4 @@
+require("./quiet-libsignal"); // must load first: hides key dumps from the log
 const express = require("express");
 const bodyParser = require("body-parser");
 const axios = require("axios");
@@ -47,6 +48,7 @@ app.use((req, res, next) => {
 
 const clients = {};
 let baileysLogLevel = "error"; // set from the app options at start-up
+let refreshHours = 0; // 0 = no scheduled reconnects (self-heal covers drops)
 
 // ---- Self-heal (Lodge patch) ---------------------------------------------
 // The WhatsApp connection can drop while this process keeps running, so the
@@ -108,7 +110,8 @@ const onReady = (key) => {
         Authorization: `Bearer ${process.env.SUPERVISOR_TOKEN}`,
       },
     }
-  );
+  )
+    .catch((err) => logger.warn(`Could not reach Home Assistant: ${err.message}`));
 };
 
 const onQr = (qr, key) => {
@@ -133,7 +136,8 @@ const onQr = (qr, key) => {
           Authorization: `Bearer ${process.env.SUPERVISOR_TOKEN}`,
         },
       }
-    );
+    )
+      .catch((err) => logger.warn(`Could not reach Home Assistant: ${err.message}`));
   });
 };
 
@@ -146,7 +150,8 @@ const onMsg = (msg, key) => {
         Authorization: `Bearer ${process.env.SUPERVISOR_TOKEN}`,
       },
     }
-  );
+  )
+    .catch((err) => logger.warn(`Could not reach Home Assistant: ${err.message}`));
   logger.debug(`New message event fired from ${key}.`);
 };
 
@@ -159,7 +164,8 @@ const onPresenceUpdate = (presence, key) => {
         Authorization: `Bearer ${process.env.SUPERVISOR_TOKEN}`,
       },
     }
-  );
+  )
+    .catch((err) => logger.warn(`Could not reach Home Assistant: ${err.message}`));
   logger.debug(`New presence event fired from ${key}.`);
 };
 
@@ -180,6 +186,7 @@ const init = (key) => {
   clients[key] = new WhatsappClient({
     path: `/data/${key}`,
     logLevel: baileysLogLevel,
+    refreshMs: refreshHours * 60 * 60 * 1000,
   });
 
   clients[key].on("restart", () => logger.debug(`${key} client restarting...`));
@@ -204,6 +211,7 @@ const init = (key) => {
 fs.readFile("data/options.json", function (error, content) {
   var options = JSON.parse(content);
   baileysLogLevel = options.baileys_log_level || "error";
+  refreshHours = Number(options.reconnect_every_hours) || 0;
 
   options.clients.forEach((key) => {
     init(key);

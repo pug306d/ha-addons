@@ -1,3 +1,10 @@
+## 2.1.0 (pug306d fork)
+
+- Log hygiene: the encryption library's "Closing session / Opening session" dumps (which include key material) no longer reach the app log
+- The forced reconnect every 6 hours is now off by default (new option `reconnect_every_hours`, 0 = off); self-heal handles real drops
+- Fixed: the app crashed if Home Assistant was unreachable (e.g. restarting) when a QR code, incoming message or presence update arrived
+- Base image updated to hassio-addons base 21.1.0 (Alpine 3.24); 64-bit only (aarch64, amd64), matching Home Assistant OS 17+
+
 ## 2.0.0 (pug306d fork)
 
 - WhatsApp library: Baileys 7 (`7.0.0-rc14`) with full LID (new WhatsApp contact ID) support and session migration

@@ -6,3 +6,6 @@ configuration:
   baileys_log_level:
     name: WhatsApp library log level
     description: How much the WhatsApp library (Baileys) writes to this log. Use warn or debug only while troubleshooting.
+  reconnect_every_hours:
+    name: Scheduled reconnect (hours)
+    description: Force a fresh WhatsApp connection every N hours. 0 (default) turns it off - the app already reconnects and restarts itself when needed.
