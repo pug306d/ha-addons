@@ -56,8 +56,35 @@ let refreshHours = 0; // 0 = no scheduled reconnects (self-heal covers drops)
 // happens we tell Home Assistant (events) and exit, so the watchdog restarts
 // the app (~3 s) with a fresh connection.
 
-const DOWN_LIMIT_MS = 5 * 60 * 1000; // restart if down this long
 const HEALTH_CHECK_MS = 60 * 1000;
+
+// Restart back-off, kept in /data so it survives the restarts themselves.
+// After each self-heal restart that does not end in a connection, wait twice
+// as long before the next one: 5, 10, 20, 40, then every 60 min. A long
+// WhatsApp-side refusal (e.g. 405 on 6 Dec 2026) no longer means a restart
+// every 5 minutes all day. The count resets as soon as a client connects.
+const SELF_HEAL_FILE = "/data/selfheal.json";
+const readSelfHeal = () => {
+  try {
+    return JSON.parse(fs.readFileSync(SELF_HEAL_FILE, "utf8"));
+  } catch (err) {
+    return { restarts: 0 };
+  }
+};
+const writeSelfHeal = (state) => {
+  try {
+    fs.writeFileSync(SELF_HEAL_FILE, JSON.stringify(state));
+  } catch (err) {
+    logger.error(`Could not save self-heal state: ${err.message}`);
+  }
+};
+const selfHeal = readSelfHeal();
+const downLimitMs = () =>
+  Math.min(5 * 2 ** (selfHeal.restarts || 0), 60) * 60 * 1000;
+if (selfHeal.restarts > 0)
+  logger.warn(
+    `Self-heal: restart ${selfHeal.restarts} in a row - next one after ${downLimitMs() / 60000} min if still down.`
+  );
 // 401 disconnected/logged out, 408 lost/timed out, 428 closed,
 // 440 replaced, 500 bad session, 503 unavailable, 515 restart required
 const CONNECTION_CODES = [401, 408, 428, 440, 500, 503, 515];
@@ -76,6 +103,9 @@ let restarting = false;
 const exitForRestart = async (reason) => {
   if (restarting) return;
   restarting = true;
+  selfHeal.restarts = (selfHeal.restarts || 0) + 1;
+  selfHeal.last = new Date().toISOString();
+  writeSelfHeal(selfHeal);
   logger.error(`Self-heal: ${reason}. Exiting so the watchdog restarts the app.`);
   await fireEvent("whatsapp_client_restarting", { reason });
   setTimeout(() => process.exit(1), 1500);
@@ -89,7 +119,7 @@ const isConnectionError = (error) =>
 setInterval(() => {
   for (const [key, client] of Object.entries(clients)) {
     const h = client.health;
-    if (!h.connected && !h.awaitingQr && h.downForMs > DOWN_LIMIT_MS) {
+    if (!h.connected && !h.awaitingQr && h.downForMs > downLimitMs()) {
       exitForRestart(
         `${key} has been disconnected for ${Math.round(h.downForMs / 60000)} min`
       );
@@ -192,6 +222,13 @@ const init = (key) => {
   clients[key].on("restart", () => logger.debug(`${key} client restarting...`));
   clients[key].on("qr", (qr) => onQr(qr, key));
   clients[key].once("ready", () => onReady(key));
+  clients[key].on("ready", () => {
+    if (selfHeal.restarts) {
+      logger.info(`Self-heal: connected again after ${selfHeal.restarts} restart(s).`);
+      selfHeal.restarts = 0;
+      writeSelfHeal(selfHeal);
+    }
+  });
   clients[key].on("ready", () =>
     fireEvent("whatsapp_client_ready", { clientId: key })
   );
@@ -251,7 +288,13 @@ fs.readFile("data/options.json", function (error, content) {
               reason: error?.name || "Error",
               error: error?.message,
             });
-            if (isConnectionError(error) && !wapp.health.awaitingQr) {
+            // Only restart straight away on the first failure; during a long
+            // outage the back-off timer decides, not every failed send.
+            if (
+              isConnectionError(error) &&
+              !wapp.health.awaitingQr &&
+              !selfHeal.restarts
+            ) {
               exitForRestart(`${message.clientId} send failed: ${error.message}`);
             }
           });

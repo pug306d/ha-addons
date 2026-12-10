@@ -166,7 +166,12 @@ class WhatsappClient extends EventEmitter {
       return;
     }
 
-    setTimeout(this.connect, this.#timeout);
+    // Exponential back-off between reconnect attempts: 1 s, 2 s, 4 s ... up to
+    // 5 min, with jitter. Previously it retried every second forever, which
+    // meant thousands of attempts during a long WhatsApp-side refusal.
+    const base = this.#timeout * 2 ** Math.min(this.#status.attempt - 1, 10);
+    const delay = Math.min(base, 5 * 60 * 1000) * (0.8 + Math.random() * 0.4);
+    setTimeout(this.connect, delay);
   };
 
   #onConnectionUpdate = (event) => {

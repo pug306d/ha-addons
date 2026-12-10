@@ -1,3 +1,10 @@
+## 2.2.0 (pug306d fork)
+
+- WhatsApp library: Baileys 7.2.0 (first final v7 release; was 7.0.0-rc14)
+- Reconnect attempts back off exponentially (1 s up to 5 min, with jitter) instead of retrying every second
+- Self-heal restarts back off too: 5, 10, 20, 40, then every 60 min while WhatsApp keeps refusing, reset on the next successful connection (state kept in /data/selfheal.json). After the first restart, a failed send no longer forces another one - the back-off timer decides
+- Prompted by a 16-hour WhatsApp-side refusal (code 405) on 6 Dec 2026, during which the app restarted every 5 minutes
+
 ## 2.1.0 (pug306d fork)
 
 - Log hygiene: the encryption library's "Closing session / Opening session" dumps (which include key material) no longer reach the app log
