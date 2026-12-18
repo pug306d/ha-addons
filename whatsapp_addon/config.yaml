@@ -1,5 +1,5 @@
 name: Whatsapp (Lodge)
-version: "2.2.0"
+version: "2.3.0"
 slug: whatsapp_addon
 description: Send and receive WhatsApp messages from Home Assistant (self-healing fork)
 url: "https://github.com/pug306d/ha-addons/tree/main/whatsapp_addon"
@@ -9,7 +9,9 @@ arch:
   - amd64
 init: false
 map:
-  - config:rw
+  # Home Assistant's config folder, mounted at /homeassistant (the old
+  # 'config' map option is deprecated). Needed to install the integration.
+  - homeassistant_config:rw
 options:
   clients:
     - default

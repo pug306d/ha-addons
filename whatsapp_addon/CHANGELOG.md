@@ -1,3 +1,10 @@
+## 2.3.0 (pug306d fork)
+
+- Supervisor deprecations fixed: base image now set in the Dockerfile (build.yaml removed) and the config folder is mapped with `homeassistant_config` (mounted at /homeassistant) instead of the old `config` option
+- Removed the unused finish.sh (it would have deleted the integration if ever wired up)
+- WhatsApp library: Baileys 7.2.4 (patch updates to 7.2.0)
+- Base image hassio-addons 21.1.1
+
 ## 2.2.0 (pug306d fork)
 
 - WhatsApp library: Baileys 7.2.0 (first final v7 release; was 7.0.0-rc14)
